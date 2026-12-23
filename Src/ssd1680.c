@@ -12,6 +12,8 @@ __attribute__((always_inline)) static void waitBusy(ssd1680_t *display);
  *
  * @brief Blocking init function to put the screen in a predictable state
  *
+ * @param display: pointer to `ssd1680_t` display struct for display control
+ *
  * @warn The function is blocking, so it'll wait for the BUSY pin in a `while` loop
  */
 void ssd1680_init(ssd1680_t *display)
