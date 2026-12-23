@@ -1,11 +1,3 @@
-/* TODO:
- *
- * power off function:
- *   - deep sleep w/ 0x10
- *   - power off
- *
- */
-
 #include "ssd1680.h"
 #include "ssd1680_defs.h"
 
@@ -73,6 +65,54 @@ void ssd1680_init(ssd1680_t *display)
 
     return;
 }
+
+/*
+ * SSD1680 e-Ink display enter deep sleep mode
+ *
+ * @brief Blocking deep sleep function
+ *
+ * @param display: pointer to `ssd1680_t` display struct for display control
+ *
+ * @warn The screen goes in deep sleep mode 1 - this retains RAM, unlike mode 2, at the
+ *       cost of using up 1uA instead of 0.7uA
+ */
+void ssd1680_sleep(ssd1680_t *display)
+{
+    uint8_t power_off_sequence[] = {
+        SSD1680_DEEP_SLEEP_MODE, 0x01,
+    };
+
+    if (display->io->get_bsy() == true)
+        waitBusy(display);
+
+    command(display, power_off_sequence[0]);
+    data(display, power_off_sequence + 1, 1);
+
+    // datasheet says BUSY will go high while in deep sleep mode
+    // wait for BUSY == high, aka screen has entered deep sleep
+    while (display->io->get_bsy() == false)
+        ;
+}
+
+/*
+ * SSD1680 e-Ink display power-off
+ *
+ * @brief Blocking power-off function
+ *
+ * @param display: pointer to `ssd1680_t` display struct for display control
+ *
+ * @warn The screen isn't fully powered off, it just goes in deep sleep mode 1 - once the
+ *       function returns, it's safe to power it off via means such as a MOSFET
+ */
+void ssd1680_power_off(ssd1680_t *display)
+{
+    ssd1680_sleep(display);
+
+    /* TODO - figure out if it's worth adding a display->io->disconnect_display function
+     *        that would turn the screen off in a user-defined way (e.g. MOSFET)
+     */
+}
+
 
 
 // static helpers

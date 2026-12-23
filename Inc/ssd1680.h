@@ -38,6 +38,8 @@ typedef struct
 
 // functions
 void ssd1680_init(ssd1680_t *display);
+void ssd1680_sleep(ssd1680_t *display);
+void ssd1680_power_off(ssd1680_t *display);
 
 
 #endif
