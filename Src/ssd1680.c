@@ -1,3 +1,11 @@
+/* TODO:
+ *
+ * power off function:
+ *   - deep sleep w/ 0x10
+ *   - power off
+ *
+ */
+
 #include "ssd1680.h"
 #include "ssd1680_defs.h"
 
@@ -14,10 +22,23 @@ static void command(ssd1680_t *display, uint8_t cmd);
  */
 void ssd1680_init(ssd1680_t *display)
 {
+    /* TODO - init sequence
+     * 1. supply power and wait 10ms
+     * 2. hw reset - NOTE RST IS ACTIVE LOW!!!
+     *    - wait for BSY
+     * 3. sw reset w/ 0x12
+     * 4. wait 10ms
+     *    - wait for BSY
+     * 5. init commands: 0x01, 0x11, 0x44, 0x45
+     * 6. do border w/ 0x3C
+     */
     uint8_t init_sequence[] = {
         SSD1680_SW_RESET, 0,
         SSD1680_BORDER_WAVEFORM_CONTROL, 1, 0x04,
-        SSD1680_GATE_DRIVING_VOLTAGE_CONTROL, 1, 0x17
+        SSD1680_GATE_DRIVING_VOLTAGE_CONTROL, 1, 0x17,
+        SSD1680_DATA_ENTRY_MODE_SETTING, 1, 0x03,
+        SSD1680_SET_RAM_X, 1, 0x00,
+        SSD1680_SET_RAM_Y, 2, 0x00, 0x00,
     };
 
     while (display->io->get_bsy() == true)
