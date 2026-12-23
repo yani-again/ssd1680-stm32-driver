@@ -25,6 +25,7 @@ void ssd1680_init(ssd1680_t *display)
     uint8_t init_sequence[] = {
         SSD1680_BORDER_WAVEFORM_CONTROL, 1, 0x04,
         SSD1680_GATE_DRIVING_VOLTAGE_CONTROL, 1, 0x17,
+        SSD1680_TEMPERATURE_SENSOR_CONTROL, 1, 0x80,
         SSD1680_DATA_ENTRY_MODE_SETTING, 1, 0x03,
         SSD1680_SET_RAM_X, 1, 0x00,
         SSD1680_SET_RAM_Y, 2, 0x00, 0x00,
@@ -94,6 +95,17 @@ void ssd1680_sleep(ssd1680_t *display)
     // wait for BUSY == high, aka screen has entered deep sleep
     while (display->io->get_bsy() == false)
         ;
+}
+
+/* SSD1680 e-Ink display wake-up function
+ *
+ * @brief Calls the `ssd1680_init` function as the wake-up sequence is the same,
+ *        refer to that function's documentation
+ */
+__attribute__((always_inline))
+void ssd1680_wake(ssd1680_t *display)
+{
+    ssd1680_init(display);
 }
 
 /*

@@ -39,6 +39,7 @@ typedef struct
 // functions
 void ssd1680_init(ssd1680_t *display);
 void ssd1680_sleep(ssd1680_t *display);
+__attribute__((always_inline)) void ssd1680_wake(ssd1680_t *display);
 void ssd1680_power_off(ssd1680_t *display);
 
 
