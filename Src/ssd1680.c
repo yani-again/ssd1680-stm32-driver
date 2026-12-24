@@ -1,6 +1,6 @@
 /* TODO
- * 1. make functions which have data sequences uses one common `static inline send_sequence` command
- * 2. pull CS low when each transaction starts, release it to high again after
+ *
+ * implement `delay_ms`/`delay_ns` functions
  */
 
 #include "ssd1680.h"
@@ -9,7 +9,9 @@
 
 static void data(ssd1680_t *display, uint8_t *data, uint8_t len);
 static void command(ssd1680_t *display, uint8_t cmd);
-__attribute__((always_inline)) static void waitBusy(ssd1680_t *display);
+__attribute__((always_inline)) static inline void waitBusy(ssd1680_t *display);
+__attribute__((always_inline)) static inline void wait_ms(uint32_t cpu_clock_speed_hz, uint32_t ms);
+__attribute__((always_inline)) static inline void wait_ns(uint32_t cpu_clock_speed_hz, uint32_t us);
 
 
 /*
@@ -18,6 +20,9 @@ __attribute__((always_inline)) static void waitBusy(ssd1680_t *display);
  * @brief Blocking init function to put the screen in a predictable state
  *
  * @param display: pointer to `ssd1680_t` display struct for display control
+ *
+ * @note Sets the following:
+ *       - border waveform control to <TODO>
  *
  * @warn The function is blocking, so it'll wait for the BUSY pin in a `while` loop
  */
@@ -37,7 +42,10 @@ void ssd1680_init(ssd1680_t *display)
     };
 
     // wait 10ms
-    display->io->wait_ms(10);
+    display->io->set_ena(true);
+    display->io->set_cs(true);
+    display->io->set_rst(true);
+    wait_ms(display->config->cpu_clock_speed_hz, 10);
 
     // ensure screen isn't busy
     if (display->io->get_bsy() == true)
@@ -45,15 +53,15 @@ void ssd1680_init(ssd1680_t *display)
 
     // HW reset
     display->io->set_rst(true);
-    display->io->wait_ms(10);
+    wait_ms(display->config->cpu_clock_speed_hz, 10);
     display->io->set_rst(false);    // RST is active low
-    display->io->wait_ms(10);
+    wait_ms(display->config->cpu_clock_speed_hz, 10);
     display->io->set_rst(true);
-    display->io->wait_ms(10);
+    wait_ms(display->config->cpu_clock_speed_hz, 10);
     waitBusy(display);
 
     command(display, SSD1680_SW_RESET);
-    display->io->wait_ms(10);
+    wait_ms(display->config->cpu_clock_speed_hz, 10);
     // datasheet says BUSY pin will go high, so wait for it to avoid skipping
     waitBusy(display);
 
@@ -130,6 +138,12 @@ void ssd1680_power_off(ssd1680_t *display)
     display->io->disconnect_display();
 }
 
+void ssd1680_set_cpu_clock_hz(ssd1680_t *display)
+{
+    uint32_t cpu_clock_speed_hz = display->io->get_cpu_clock_hz();
+    display->config->cpu_clock_speed_hz = cpu_clock_speed_hz;
+}
+
 void ssd1680_update_full(ssd1680_t *display)
 {
     uint8_t update_sequence[] = {
@@ -167,20 +181,44 @@ void ssd1680_update_partial(ssd1680_t *display)
 static void data(ssd1680_t *display, uint8_t *data, uint8_t len)
 {
     display->io->set_dc(true);
+    display->io->set_cs(false);
+    wait_ns(display->config->cpu_clock_speed_hz, 60);
 
     display->io->spi_write(data, len);
+
+    wait_ns(display->config->cpu_clock_speed_hz, 65);
+    display->io->set_cs(true);
+    wait_ns(display->config->cpu_clock_speed_hz, 100);
 }
 
 static void command(ssd1680_t *display, uint8_t cmd)
 {
     display->io->set_dc(false);
+    display->io->set_cs(false);
+    wait_ns(display->config->cpu_clock_speed_hz, 60);
 
     display->io->spi_write(&cmd, 1);
+
+    wait_ns(display->config->cpu_clock_speed_hz, 65);
+    display->io->set_cs(true);
+    wait_ns(display->config->cpu_clock_speed_hz, 100);
 }
 
 __attribute__((always_inline))
-static void waitBusy(ssd1680_t *display)
+static inline void waitBusy(ssd1680_t *display)
 {
     while (display->io->get_bsy() == true)
         ;
+}
+
+__attribute__((always_inline))
+static inline void wait_ms(uint32_t cpu_clock_speed_hz, uint32_t ms)
+{
+    // TODO
+}
+
+__attribute__((always_inline))
+static inline void wait_ns(uint32_t cpu_clock_speed_hz, uint32_t us)
+{
+    // TODO
 }
