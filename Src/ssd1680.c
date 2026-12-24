@@ -1,6 +1,5 @@
 /* TODO
  *
- * implement `delay_ms`/`delay_ns` functions
  */
 
 #include "ssd1680.h"
@@ -10,8 +9,8 @@
 static void data(ssd1680_t *display, uint8_t *data, uint8_t len);
 static void command(ssd1680_t *display, uint8_t cmd);
 __attribute__((always_inline)) static inline void waitBusy(ssd1680_t *display);
-__attribute__((always_inline)) static inline void wait_ms(uint32_t cpu_clock_speed_hz, uint32_t ms);
-__attribute__((always_inline)) static inline void wait_ns(uint32_t cpu_clock_speed_hz, uint32_t us);
+__attribute__((always_inline)) static inline void wait_ms(uint32_t cpu_clock_period_ns, uint32_t ms);
+__attribute__((always_inline)) static inline void wait_ns(uint32_t cpu_clock_period_ns, uint32_t us);
 
 
 /*
@@ -41,11 +40,14 @@ void ssd1680_init(ssd1680_t *display)
         SSD1680_SET_RAM_Y, 2, 0x00, 0x00,
     };
 
+    // calc. clock period first as it's needed for `wait_` functions
+    ssd1680_set_cpu_clock_period(display);
+
     // wait 10ms
     display->io->set_ena(true);
     display->io->set_cs(true);
     display->io->set_rst(true);
-    wait_ms(display->config->cpu_clock_speed_hz, 10);
+    wait_ms(display->config->cpu_clock_period_ns, 10);
 
     // ensure screen isn't busy
     if (display->io->get_bsy() == true)
@@ -53,15 +55,15 @@ void ssd1680_init(ssd1680_t *display)
 
     // HW reset
     display->io->set_rst(true);
-    wait_ms(display->config->cpu_clock_speed_hz, 10);
+    wait_ms(display->config->cpu_clock_period_ns, 10);
     display->io->set_rst(false);    // RST is active low
-    wait_ms(display->config->cpu_clock_speed_hz, 10);
+    wait_ms(display->config->cpu_clock_period_ns, 10);
     display->io->set_rst(true);
-    wait_ms(display->config->cpu_clock_speed_hz, 10);
+    wait_ms(display->config->cpu_clock_period_ns, 10);
     waitBusy(display);
 
     command(display, SSD1680_SW_RESET);
-    wait_ms(display->config->cpu_clock_speed_hz, 10);
+    wait_ms(display->config->cpu_clock_period_ns, 10);
     // datasheet says BUSY pin will go high, so wait for it to avoid skipping
     waitBusy(display);
 
@@ -138,10 +140,24 @@ void ssd1680_power_off(ssd1680_t *display)
     display->io->disconnect_display();
 }
 
+/*
+ * Sets the CPU clock period in the display struct for use in delay functions
+ */
 void ssd1680_set_cpu_clock_hz(ssd1680_t *display)
 {
     uint32_t cpu_clock_speed_hz = display->io->get_cpu_clock_hz();
-    display->config->cpu_clock_speed_hz = cpu_clock_speed_hz;
+
+    if (cpu_clock_speed_hz == 0)
+    {
+        display->io->set_ena(false);
+        return;
+    }
+
+    display->config->cpu_clock_period_ns = 1000000000U / cpu_clock_speed_hz;
+
+    // don't allow a clock period of 0
+    if (display->config->cpu_clock_period_ns == 0)
+        display->config->cpu_clock_period_ns = 1U;
 }
 
 void ssd1680_update_full(ssd1680_t *display)
@@ -182,26 +198,26 @@ static void data(ssd1680_t *display, uint8_t *data, uint8_t len)
 {
     display->io->set_dc(true);
     display->io->set_cs(false);
-    wait_ns(display->config->cpu_clock_speed_hz, 60);
+    wait_ns(display->config->cpu_clock_period_ns, 60);
 
     display->io->spi_write(data, len);
 
-    wait_ns(display->config->cpu_clock_speed_hz, 65);
+    wait_ns(display->config->cpu_clock_period_ns, 65);
     display->io->set_cs(true);
-    wait_ns(display->config->cpu_clock_speed_hz, 100);
+    wait_ns(display->config->cpu_clock_period_ns, 100);
 }
 
 static void command(ssd1680_t *display, uint8_t cmd)
 {
     display->io->set_dc(false);
     display->io->set_cs(false);
-    wait_ns(display->config->cpu_clock_speed_hz, 60);
+    wait_ns(display->config->cpu_clock_period_ns, 60);
 
     display->io->spi_write(&cmd, 1);
 
-    wait_ns(display->config->cpu_clock_speed_hz, 65);
+    wait_ns(display->config->cpu_clock_period_ns, 65);
     display->io->set_cs(true);
-    wait_ns(display->config->cpu_clock_speed_hz, 100);
+    wait_ns(display->config->cpu_clock_period_ns, 100);
 }
 
 __attribute__((always_inline))
@@ -211,14 +227,35 @@ static inline void waitBusy(ssd1680_t *display)
         ;
 }
 
+/*
+ * Wait a specified amount of milliseconds
+ *
+ * @param cpu_clock_period_ns is the clock period in nanoseconds, not milliseconds
+ *
+ * @warn The function doesn't guarantee to wait the exact amount of ms, only that it'll wait AT
+ *       LEAST that many ms.
+ *
+ * @warn The passed ms parameter must not exceed 4,294 (4.29 seconds)
+ */
 __attribute__((always_inline))
-static inline void wait_ms(uint32_t cpu_clock_speed_hz, uint32_t ms)
+static inline void wait_ms(uint32_t cpu_clock_period_ns, uint32_t ms)
 {
-    // TODO
+    uint32_t ns = ms * 1000000;
+    volatile uint32_t time = 0;
+    while (time < ns)
+        time += cpu_clock_period_ns;
 }
 
+/*
+ * Wait a specified amount of nanoseconds
+ *
+ * @warn The function doesn't guarantee to wait the exact amount of ns, only that
+ *       it'll wait AT LEAST that many ns.
+ */
 __attribute__((always_inline))
-static inline void wait_ns(uint32_t cpu_clock_speed_hz, uint32_t us)
+static inline void wait_ns(uint32_t cpu_clock_period_ns, uint32_t ns)
 {
-    // TODO
+    volatile uint32_t time = 0;
+    while (time < ns)
+        time += cpu_clock_period_ns;
 }

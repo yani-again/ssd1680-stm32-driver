@@ -25,7 +25,7 @@ typedef struct
 
 typedef struct
 {
-    uint32_t cpu_clock_speed_hz;
+    uint32_t cpu_clock_period_ns;
     uint8_t ram_option;
     uint8_t update_sequence;
 } ssd1680_config_t;
@@ -42,7 +42,7 @@ void ssd1680_init(ssd1680_t *display);
 void ssd1680_sleep(ssd1680_t *display);
 __attribute__((always_inline)) void ssd1680_wake(ssd1680_t *display);
 void ssd1680_power_off(ssd1680_t *display);
-void ssd1680_set_cpu_clock_hz(ssd1680_t *display);
+void ssd1680_set_cpu_clock_period(ssd1680_t *display);
 
 // update functions
 void ssd1680_update_full(ssd1680_t *display);
