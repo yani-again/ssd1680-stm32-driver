@@ -166,16 +166,14 @@ void ssd1680_update_partial(ssd1680_t *display)
 
 static void data(ssd1680_t *display, uint8_t *data, uint8_t len)
 {
-    if (display->dc_high == false)
-        display->io->set_dc(true);
+    display->io->set_dc(true);
 
     display->io->spi_write(data, len);
 }
 
 static void command(ssd1680_t *display, uint8_t cmd)
 {
-    if (display->dc_high == true)
-        display->io->set_dc(false);
+    display->io->set_dc(false);
 
     display->io->spi_write(&cmd, 1);
 }

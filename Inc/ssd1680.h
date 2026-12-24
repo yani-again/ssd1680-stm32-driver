@@ -33,7 +33,6 @@ typedef struct
 {
     ssd1680_config_t *config;
     ssd1680_io_t *io;
-    bool dc_high;
 } ssd1680_t;
 
 
