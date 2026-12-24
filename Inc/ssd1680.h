@@ -20,6 +20,7 @@ typedef struct
     void (*set_cs)(bool level);
     bool (*get_bsy)(void);
     void (*wait_ms)(uint8_t ms);
+    void (*disconnect_display)(void);
 } ssd1680_io_t;
 
 typedef struct

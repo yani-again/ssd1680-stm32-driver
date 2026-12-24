@@ -122,9 +122,7 @@ void ssd1680_power_off(ssd1680_t *display)
 {
     ssd1680_sleep(display);
 
-    /* TODO - figure out if it's worth adding a display->io->disconnect_display function
-     *        that would turn the screen off in a user-defined way (e.g. MOSFET)
-     */
+    display->io->disconnect_display();
 }
 
 
