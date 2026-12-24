@@ -1,3 +1,8 @@
+/* TODO
+ * 1. make functions which have data sequences uses one common `static inline send_sequence` command
+ * 2. pull CS low when each transaction starts, release it to high again after
+ */
+
 #include "ssd1680.h"
 #include "ssd1680_defs.h"
 
@@ -123,6 +128,36 @@ void ssd1680_power_off(ssd1680_t *display)
     ssd1680_sleep(display);
 
     display->io->disconnect_display();
+}
+
+void ssd1680_update_full(ssd1680_t *display)
+{
+    uint8_t update_sequence[] = {
+        SSD1680_DISPLAY_UPDATE_CONTROL2, 0xF7,
+        SSD1680_MASTER_ACTIVATION,
+    };
+
+    // set display to update in mode 1
+    command(display, update_sequence[0]);
+    data(display, update_sequence + 1, 1);
+
+    // update
+    command(display, update_sequence[2]);
+}
+
+void ssd1680_update_partial(ssd1680_t *display)
+{
+    uint8_t update_sequence[] = {
+        SSD1680_DISPLAY_UPDATE_CONTROL2, 0xFF,
+        SSD1680_MASTER_ACTIVATION,
+    };
+
+    // set display to update in mode 2
+    command(display, update_sequence[0]);
+    data(display, update_sequence + 1, 1);
+
+    // update
+    command(display, update_sequence[2]);
 }
 
 
