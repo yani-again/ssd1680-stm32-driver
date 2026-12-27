@@ -2,7 +2,11 @@
  *
  * calculate if it's worth calling draw_hline and draw_vline twice each instead of doing everything in draw_rect
  *
- * draw rect walls in draw_rect
+ * fill_rect
+ * draw_hline
+ * draw_vline
+ * draw_pixel
+ * draw_string
  */
 
 #include <assert.h>
@@ -220,12 +224,14 @@ void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer,
         frame_buffer->buffer[rect.y + rect.height - 1][(rect.x + i) - frame_buffer->start_x] = val;
     }
 
+    // draw left wall
     if ((rect.x >= frame_buffer->start_x) && (rect.x < (frame_buffer->start_x + SSD1680_BUFFER_W)))
-        // TODO: draw left wall of rect
+        for (uint8_t i = 0; i < rect.height; ++i)
+            frame_buffer->buffer[rect.y + i][rect.x] = val;
+    // draw right wall
     if (((rect.x + rect.width - 1) >= frame_buffer->start_x) && ((rect.x + rect.width - 1) < (frame_buffer->start_x + SSD1680_BUFFER_W)))
-        // TODO: draw right wall of rect
-
-    return;
+        for (uint8_t i = 0; i < rect.height; ++i)
+            frame_buffer->buffer[rect.y + i][rect.x + rect.width - 1] = val;
 }
 
 void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color);
