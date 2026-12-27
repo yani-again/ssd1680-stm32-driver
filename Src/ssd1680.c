@@ -1,7 +1,11 @@
 /* TODO
  *
+ * calculate if it's worth calling draw_hline and draw_vline twice each instead of doing everything in draw_rect
+ *
+ * draw rect walls in draw_rect
  */
 
+#include <assert.h>
 #include "ssd1680.h"
 #include "ssd1680_defs.h"
 
@@ -191,6 +195,50 @@ void ssd1680_update_partial(ssd1680_t *display)
 }
 
 
+// shape functions
+
+/*
+ * SSD1680 e-Ink display draw rectangle
+ *
+ * @brief Draws hollow rectangle in the partial frame buffer, and is non-destructive to elements
+ *        which do not touch the rectangle's walls
+ */
+void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color)
+{
+    // TODO: calculate if it's worth calling draw_hline and draw_vline twice each instead of doing everything in here
+    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
+
+    // draw horizontal parts of rect
+    for (uint8_t i = 0; i < rect.width; ++i)
+    {
+        if ((rect.x + i) < frame_buffer->start_x)
+            continue;   // rect is to left of frame buffer, nothing to draw YET
+        if ((rect.x + i) >= (frame_buffer->start_x + SSD1680_BUFFER_W))
+            break;      // rect is to right of frame buffer, nothing left to draw
+
+        frame_buffer->buffer[rect.y][(rect.x + i) - frame_buffer->start_x] = val;
+        frame_buffer->buffer[rect.y + rect.height - 1][(rect.x + i) - frame_buffer->start_x] = val;
+    }
+
+    if ((rect.x >= frame_buffer->start_x) && (rect.x < (frame_buffer->start_x + SSD1680_BUFFER_W)))
+        // TODO: draw left wall of rect
+    if (((rect.x + rect.width - 1) >= frame_buffer->start_x) && ((rect.x + rect.width - 1) < (frame_buffer->start_x + SSD1680_BUFFER_W)))
+        // TODO: draw right wall of rect
+
+    return;
+}
+
+void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color);
+
+void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color);
+
+void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color);
+
+void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, uint8_t x, uint8_t y, ssd1680_color color);
+
+// text functions
+void ssd1680_draw_string(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_string_t string, uint8_t scale, ssd1680_color color);
+
 
 // static helpers
 
@@ -258,4 +306,56 @@ static inline void wait_ns(uint32_t cpu_clock_period_ns, uint32_t ns)
     volatile uint32_t time = 0;
     while (time < ns)
         time += cpu_clock_period_ns;
+}
+
+/*
+ * Read a byte of the SSD1680 display's RAM
+ *
+ * @param red_ram selects if you want to read the red RAM or black/white RAM
+ */
+static uint8_t read_display_ram(ssd1680_t *display, bool red_ram)
+{
+    command(display, SSD1680_READ_RAM_OPTION);
+    uint8_t ram_select = red_ram == false ? 0 : 1;
+    data(display, &ram_select, 1);
+
+    // TODO
+
+    return 0;
+}
+
+static void set_xy_address_bounds(ssd1680_t *display, uint8_t x_start, uint8_t x_end, uint16_t y_start, uint16_t y_end)
+{
+    assert(x_start >= 0 && x_start <= 0x15);
+    assert(x_end >= 0 && x_end <= 0x15);
+    assert(y_start >= 0 && y_start <= 0x127);
+    assert(y_end >= 0 && y_end <= 0x127);
+    assert(x_start <= x_end);
+    assert(y_start <= y_end);
+
+    uint8_t set_address_sequence[] = {
+        SSD1680_SET_RAM_X, x_start, x_end,
+        SSD1680_SET_RAM_Y, y_start & 0xFF, (y_start >> 8) & 0xFF, y_end & 0xFF, (y_end >> 8) & 0xFF,
+    };
+
+    command(display, set_address_sequence[0]);
+    data(display, set_address_sequence + 1, 2);
+    command(display, set_address_sequence[3]);
+    data(display, set_address_sequence + 4, 4);
+}
+
+static void set_xy_address_counter(ssd1680_t *display, uint8_t x, uint16_t y)
+{
+    assert(x >= 0 && x <= 0x15);
+    assert(y >= 0 && y <= 0x127);
+
+    uint8_t set_address_sequence[] = {
+        SSD1680_SET_RAM_X, x,
+        SSD1680_SET_RAM_Y, y & 0xFF, (y >> 8) & 0xFF,
+    };
+
+    command(display, set_address_sequence[0]);
+    data(display, set_address_sequence + 1, 1);
+    command(display, set_address_sequence[2]);
+    data(display, set_address_sequence + 3, 2);
 }
