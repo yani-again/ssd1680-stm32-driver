@@ -76,7 +76,7 @@ typedef struct
 
 typedef struct
 {
-    uint8_t x, y, width;
+    uint8_t x, y, height;
 } ssd1680_vline_t;
 
 typedef struct

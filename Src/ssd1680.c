@@ -2,9 +2,10 @@
  *
  * calculate if it's worth calling draw_hline and draw_vline twice each instead of doing everything in draw_rect
  *
+ * bring some of the `if` checks before the for loops to save compute in draw_rect
+ *
  * fill_rect
  * draw_hline
- * draw_vline
  * draw_pixel
  * draw_string
  */
@@ -210,6 +211,7 @@ void ssd1680_update_partial(ssd1680_t *display)
 void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color)
 {
     // TODO: calculate if it's worth calling draw_hline and draw_vline twice each instead of doing everything in here
+    // TODO: bring some of the `if` checks before the for loops to save compute
     uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
 
     // draw horizontal parts of rect
@@ -234,15 +236,36 @@ void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer,
             frame_buffer->buffer[rect.y + i][rect.x + rect.width - 1] = val;
 }
 
+// TODO
 void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color);
 
-void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color);
+// TODO
+void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
+{
+}
 
-void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color);
+// TODO: documentation
+void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color)
+{
+    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
 
+    // line to the left of buffer
+    if (frame_buffer->start_x > vline.x)
+        return;
+    // line to right of buffer
+    if ((frame_buffer->start_x + SSD1680_BUFFER_W) <= vline.x)
+        return;
+
+    // line in bounds
+    for (uint8_t i = 0; i < vline.height; ++i)
+        frame_buffer->buffer[vline.y + i][vline.x - frame_buffer->start_x] = val;
+}
+
+// TODO
 void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, uint8_t x, uint8_t y, ssd1680_color color);
 
 // text functions
+// TODO
 void ssd1680_draw_string(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_string_t string, uint8_t scale, ssd1680_color color);
 
 
