@@ -288,25 +288,23 @@ void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
  * @brief Draws a vertical line onto a passed partial frame buffer, if the line is inside the
  *        bounds of the frame buffer
  */
-/*
 void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color)
 {
-    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
-
-    // line to the left of buffer
-    if (frame_buffer->start_x > vline.x)
+    // pixel out of bounds (left)
+    if (vline.x < frame_buffer->start_x)
         return;
-    // line to right of buffer
-    if ((frame_buffer->start_x + SSD1680_BUFFER_W) <= vline.x)
+    // pixel out of bounds (right)
+    if (vline.x > (frame_buffer->start_x + SSD1680_BUFFER_W - 1))
         return;
 
-    // line in bounds
-    for (uint8_t i = 0; i < vline.height; ++i)
-        frame_buffer->buffer[vline.y + i][vline.x - frame_buffer->start_x] = val;
+    uint8_t x_offset = vline.x - frame_buffer->start_x;
+    if (color == SSD1680_COLOR_BLACK)
+        for (uint16_t i = 0; i < vline.height; ++i)
+            frame_buffer->buffer[vline.y + i][x_offset >> 3U] &= ~(0x80U >> (x_offset & 7U));
+    else
+        for (uint16_t i = 0; i < vline.height; ++i)
+            frame_buffer->buffer[vline.y + i][x_offset >> 3U] |= 0x80U >> (x_offset & 7U);
 }
-*/
-
-void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color);
 
 // TODO: docs
 /*
