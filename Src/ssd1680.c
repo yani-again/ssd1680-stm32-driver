@@ -239,12 +239,29 @@ void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer,
 // TODO
 void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color);
 
-// TODO
+// TODO: documentation
 void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
 {
+    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
+    uint8_t starting_x = (hline.x <= frame_buffer->start_x) ? 0 : hline.x - frame_buffer->start_x;
+
+    // line to left of buffer
+    if ((hline.x + hline.width - 1) < frame_buffer->start_x)
+        return;
+    // line to right of buffer
+    if ((frame_buffer->start_x + SSD1680_BUFFER_W - 1) < hline.x)
+        return;
+
+    for (; starting_x < SSD1680_BUFFER_W; ++starting_x)
+        frame_buffer->buffer[hline.y][starting_x] = val;
 }
 
-// TODO: documentation
+/*
+ * SSD1680 e-Ink display draw vertical line
+ *
+ * @brief Draws a vertical line onto a passed partial frame buffer, if the line is inside the
+ *        bounds of the frame buffer
+ */
 void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color)
 {
     uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
