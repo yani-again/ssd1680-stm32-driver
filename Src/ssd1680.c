@@ -236,8 +236,30 @@ void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer,
             frame_buffer->buffer[rect.y + i][rect.x + rect.width - 1] = val;
 }
 
-// TODO
-void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color);
+// TODO: documentation
+void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color)
+{
+    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
+    uint8_t start_x, start_y, end_x, end_y;
+
+    // rect to right of buffer
+    if ((frame_buffer->start_x + SSD1680_BUFFER_W - 1) < rect.x)
+        return;
+    // rect to left of buffer
+    if ((rect.x + rect.width - 1) < frame_buffer->start_x)
+        return;
+
+    start_x = (rect.x <= frame_buffer->start_x) ? 0 : rect.x - frame_buffer->start_x;
+    end_x = ((frame_buffer->start_x + SSD1680_BUFFER_W - 1) < (rect.x + rect.width - 1)) ?
+            SSD1680_BUFFER_W : (rect.x + rect.width) - frame_buffer->start_x;
+    start_y = rect.y;
+    end_y = rect.y + rect.height;
+
+    // fill rect
+    for (uint8_t y = start_y; y < end_y; ++y)
+        for (uint8_t x = start_x; x < end_x; ++x)
+            frame_buffer->buffer[y][x] = val;
+}
 
 // TODO: documentation
 void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
