@@ -261,7 +261,6 @@ void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer,
 }
 
 /*
-// TODO: rewrite
 void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
 {
     uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
@@ -280,7 +279,51 @@ void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
 */
 
 // TODO
-void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color);
+void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
+{
+    // line out of bounds (left)
+    if ((hline.x + hline.width - 1) < frame_buffer->start_x)
+        return;
+    // line out of bounds (right)
+    if (hline.x > (frame_buffer->start_x + SSD1680_BUFFER_W - 1))
+        return;
+
+    uint8_t x_offset = hline.x - frame_buffer->start_x;
+    uint8_t start_byte = 0xFFU >> (x_offset & 7U);
+
+    // edge case: very short line that ends on the same byte
+    if (((x_offset & 7U) + hline.width - 1) < 7U)
+        start_byte &= ~(0xFFU >> ((x_offset & 7U) + hline.width));
+
+    if (color == SSD1680_COLOR_BLACK)
+        frame_buffer->buffer[hline.y][x_offset >> 3] &= ~start_byte;
+    else
+        frame_buffer->buffer[hline.y][x_offset >> 3] |= start_byte;
+
+    // rest of line (without end byte)
+    // loop for as long as next byte is fully part of the line
+    for (uint8_t i = hline.x - (hline.x & 7U); i + 8 <= hline.x + hline.width - 1; i += 8)
+    {
+        x_offset += 8;
+        if (x_offset >= SSD1680_BUFFER_W) // end of buffer
+            return;
+
+        if (color == SSD1680_COLOR_BLACK)
+            frame_buffer->buffer[hline.y][x_offset >> 3] = 0x00;
+        else
+            frame_buffer->buffer[hline.y][x_offset >> 3] = 0xFF;
+    }
+    x_offset += 8;
+    if (x_offset >= SSD1680_BUFFER_W) // end of buffer
+        return;
+
+    // end of line
+    uint8_t end_byte = 0xFF << (7 - ((hline.x + hline.width - 1) & 7U));
+    if (color == SSD1680_COLOR_BLACK)
+        frame_buffer->buffer[hline.y][x_offset >> 3] &= ~end_byte;
+    else
+        frame_buffer->buffer[hline.y][x_offset >> 3] |= end_byte;
+}
 
 /*
  * SSD1680 e-Ink display draw vertical line
@@ -290,20 +333,20 @@ void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
  */
 void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color)
 {
-    // pixel out of bounds (left)
+    // line out of bounds (left)
     if (vline.x < frame_buffer->start_x)
         return;
-    // pixel out of bounds (right)
+    // line out of bounds (right)
     if (vline.x > (frame_buffer->start_x + SSD1680_BUFFER_W - 1))
         return;
 
     uint8_t x_offset = vline.x - frame_buffer->start_x;
     if (color == SSD1680_COLOR_BLACK)
         for (uint16_t i = 0; i < vline.height; ++i)
-            frame_buffer->buffer[vline.y + i][x_offset >> 3U] &= ~(0x80U >> (x_offset & 7U));
+            frame_buffer->buffer[vline.y + i][x_offset >> 3] &= ~(0x80U >> (x_offset & 7));
     else
         for (uint16_t i = 0; i < vline.height; ++i)
-            frame_buffer->buffer[vline.y + i][x_offset >> 3U] |= 0x80U >> (x_offset & 7U);
+            frame_buffer->buffer[vline.y + i][x_offset >> 3] |= 0x80U >> (x_offset & 7);
 }
 
 // TODO: docs
@@ -324,9 +367,9 @@ void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
     // else pixel in bounds
     uint8_t x_offset = x - frame_buffer->start_x;
     if (color == SSD1680_COLOR_BLACK)
-        frame_buffer->buffer[y][x_offset >> 3U] &= ~(0x80U >> (x_offset & 7U));
+        frame_buffer->buffer[y][x_offset >> 3] &= ~(0x80U >> (x_offset & 7));
     else
-        frame_buffer->buffer[y][x_offset >> 3U] |= 0x80U >> (x_offset & 7U);
+        frame_buffer->buffer[y][x_offset >> 3] |= 0x80U >> (x_offset & 7);
 }
 
 // text functions
