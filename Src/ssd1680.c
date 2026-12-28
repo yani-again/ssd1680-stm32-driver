@@ -4,10 +4,8 @@
  *
  * bring some of the `if` checks before the for loops to save compute in draw_rect
  *
- * fill_rect
- * draw_hline
- * draw_pixel
- * draw_string
+ * REDO ALL FRAME BUFFER FUNCTIONS (ones that draw to it)
+ *      - forgot that X direction is written a whole byte at a time
  */
 
 #include <assert.h>
@@ -200,6 +198,7 @@ void ssd1680_update_partial(ssd1680_t *display)
 }
 
 
+// TODO: byte -> bit X direction
 // shape functions
 
 /*
@@ -261,7 +260,8 @@ void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer,
             frame_buffer->buffer[y][x] = val;
 }
 
-// TODO: documentation
+/*
+// TODO: rewrite
 void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
 {
     uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
@@ -277,6 +277,10 @@ void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
     for (; starting_x < SSD1680_BUFFER_W; ++starting_x)
         frame_buffer->buffer[hline.y][starting_x] = val;
 }
+*/
+
+// TODO
+void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color);
 
 /*
  * SSD1680 e-Ink display draw vertical line
@@ -284,6 +288,7 @@ void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
  * @brief Draws a vertical line onto a passed partial frame buffer, if the line is inside the
  *        bounds of the frame buffer
  */
+/*
 void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color)
 {
     uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
@@ -299,9 +304,32 @@ void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
     for (uint8_t i = 0; i < vline.height; ++i)
         frame_buffer->buffer[vline.y + i][vline.x - frame_buffer->start_x] = val;
 }
+*/
 
-// TODO
-void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, uint8_t x, uint8_t y, ssd1680_color color);
+void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color);
+
+// TODO: docs
+/*
+ * SSD1680 e-Ink display draw pixel
+ *
+ * @brief Draws a single pixel in the frame buffer (if in bounds)
+ */
+void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, uint8_t x, uint16_t y, ssd1680_color color)
+{
+    // pixel out of bounds (left)
+    if (x < frame_buffer->start_x)
+        return;
+    // pixel out of bounds (right)
+    if (x > (frame_buffer->start_x + SSD1680_BUFFER_W - 1))
+        return;
+
+    // else pixel in bounds
+    uint8_t x_offset = x - frame_buffer->start_x;
+    if (color == SSD1680_COLOR_BLACK)
+        frame_buffer->buffer[y][x_offset >> 3U] &= ~(0x80U >> (x_offset & 7U));
+    else
+        frame_buffer->buffer[y][x_offset >> 3U] |= 0x80U >> (x_offset & 7U);
+}
 
 // text functions
 // TODO

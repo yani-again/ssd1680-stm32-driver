@@ -7,17 +7,15 @@
 
 
 // metadata
-#define SSD1680_SCREEN_W        250U
-#define SSD1680_SCREEN_H        122U
+#define SSD1680_SCREEN_W        122U    // note to self: this is the X direction
+#define SSD1680_SCREEN_H        250U
 #define SSD1680_STRING_LEN      30U
 
-// ------------------------------------
-// DANGER ZONE
-// KEEP THIS A MULTIPLE OF 4
-#define SSD1680_BUFFER_W 40U
+#define SSD1680_BUFFER_W        4U  // NOTE! screen width is controlled in byte chunks
 
-// DO NOT CHANGE THIS!!!
-#define SSD1680_BUFFER_H SSD1680_SCREEN_H
+// ------------------------------------
+// DANGER ZONE - DO NOT CHANGE THIS!!!
+#define SSD1680_BUFFER_H        SSD1680_SCREEN_H
 // ------------------------------------
 
 
@@ -66,23 +64,27 @@ typedef enum
 
 typedef struct
 {
-    uint8_t x, y, width, height;
+    uint8_t x, width, height;
+    uint16_t y;
 } ssd1680_rect_t;
 
 typedef struct
 {
-    uint8_t x, y, width;
+    uint8_t x, width;
+    uint16_t y;
 } ssd1680_hline_t;
 
 typedef struct
 {
-    uint8_t x, y, height;
+    uint8_t x, height;
+    uint16_t y;
 } ssd1680_vline_t;
 
 typedef struct
 {
     char string[SSD1680_STRING_LEN];
-    uint8_t x, y;
+    uint8_t x;
+    uint16_t y;
 } ssd1680_string_t;
 
 
@@ -102,7 +104,7 @@ void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer,
 void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color);
 void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color);
 void ssd1680_draw_vline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_vline_t vline, ssd1680_color color);
-void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, uint8_t x, uint8_t y, ssd1680_color color);
+void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, uint8_t x, uint16_t y, ssd1680_color color);
 
 // text functions
 void ssd1680_draw_string(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_string_t string, uint8_t scale, ssd1680_color color);
