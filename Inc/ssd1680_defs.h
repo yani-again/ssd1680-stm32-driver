@@ -69,8 +69,8 @@
 #define SSD1680_MASTER_ACTIVATION_LEN                       1U
 #define SSD1680_DISPLAY_UPDATE_CONTROL1_LEN                 3U
 #define SSD1680_DISPLAY_UPDATE_CONTROL2_LEN                 2U
-#define SSD1680_WRITE_RAM_BW_LEN                            1U
-#define SSD1680_WRITE_RAM_RED_LEN                           1U
+#define SSD1680_WRITE_RAM_BW_LEN                            255U // NOTE - no real max len exists here
+#define SSD1680_WRITE_RAM_RED_LEN                           255U // NOTE - no real max len exists here
 #define SSD1680_READ_RAM_LEN                                1U
 #define SSD1680_VCOM_SENSE_LEN                              1U
 #define SSD1680_VCOM_SENSE_DURATION_LEN                     2U
