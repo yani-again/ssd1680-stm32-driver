@@ -83,7 +83,8 @@ typedef struct
 typedef struct
 {
     char string[SSD1680_STRING_LEN];
-    uint8_t x;
+    uint8_t len;
+    uint8_t x_byte; // NOTE: x is the byte the string starts on, not the individual x coordinate
     uint16_t y;
 } ssd1680_string_t;
 

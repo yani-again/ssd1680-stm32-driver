@@ -1,6 +1,7 @@
 #include <assert.h>
 #include "ssd1680.h"
 #include "ssd1680_defs.h"
+#include "ssd1680_fonts.h"
 
 
 static void data(ssd1680_t *display, uint8_t *data, uint8_t len);
@@ -390,7 +391,30 @@ void ssd1680_draw_pixel(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
 
 // text functions
 // TODO
-void ssd1680_draw_string(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_string_t string, uint8_t scale, ssd1680_color color);
+void ssd1680_draw_string(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_string_t string, uint8_t scale, ssd1680_color color)
+{
+    uint8_t x_offset;
+
+    // string out of bounds (left)
+    if((string.x_byte + string.len - 1) < (frame_buffer->start_x >> 3))
+        return;
+    // string out of bounds (right)
+    if (string.x_byte > ((frame_buffer->start_x + SSD1680_BUFFER_W - 1) >> 3))
+        return;
+
+    x_offset = (string.x_byte > (frame_buffer->start_x >> 3)) ? string.x_byte - (frame_buffer->start_x >> 3) : 0;
+    for (uint8_t i = 0; i < string.len; ++i)
+    {
+        if ((x_offset + i) >= SSD1680_BUFFER_W)
+            break;
+
+        for (uint8_t j = 0; j < 8; ++i)
+        {
+            // space is the first character in fonts_8x8
+            frame_buffer->buffer[string.y + j][x_offset + i] = fonts_8x8[string.string[i] - ' '][j];
+        }
+    }
+}
 
 
 // static helpers
