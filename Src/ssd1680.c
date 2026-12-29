@@ -1,13 +1,3 @@
-/* TODO
- *
- * calculate if it's worth calling draw_hline and draw_vline twice each instead of doing everything in draw_rect
- *
- * bring some of the `if` checks before the for loops to save compute in draw_rect
- *
- * REDO ALL FRAME BUFFER FUNCTIONS (ones that draw to it)
- *      - forgot that X direction is written a whole byte at a time
- */
-
 #include <assert.h>
 #include "ssd1680.h"
 #include "ssd1680_defs.h"
@@ -198,7 +188,6 @@ void ssd1680_update_partial(ssd1680_t *display)
 }
 
 
-// TODO: byte -> bit X direction
 // shape functions
 
 /*
@@ -209,76 +198,103 @@ void ssd1680_update_partial(ssd1680_t *display)
  */
 void ssd1680_draw_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color)
 {
-    // TODO: calculate if it's worth calling draw_hline and draw_vline twice each instead of doing everything in here
-    // TODO: bring some of the `if` checks before the for loops to save compute
-    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
+    ssd1680_hline_t hline;
+    ssd1680_vline_t vline;
 
-    // draw horizontal parts of rect
-    for (uint8_t i = 0; i < rect.width; ++i)
-    {
-        if ((rect.x + i) < frame_buffer->start_x)
-            continue;   // rect is to left of frame buffer, nothing to draw YET
-        if ((rect.x + i) >= (frame_buffer->start_x + SSD1680_BUFFER_W))
-            break;      // rect is to right of frame buffer, nothing left to draw
-
-        frame_buffer->buffer[rect.y][(rect.x + i) - frame_buffer->start_x] = val;
-        frame_buffer->buffer[rect.y + rect.height - 1][(rect.x + i) - frame_buffer->start_x] = val;
-    }
-
-    // draw left wall
-    if ((rect.x >= frame_buffer->start_x) && (rect.x < (frame_buffer->start_x + SSD1680_BUFFER_W)))
-        for (uint8_t i = 0; i < rect.height; ++i)
-            frame_buffer->buffer[rect.y + i][rect.x] = val;
-    // draw right wall
-    if (((rect.x + rect.width - 1) >= frame_buffer->start_x) && ((rect.x + rect.width - 1) < (frame_buffer->start_x + SSD1680_BUFFER_W)))
-        for (uint8_t i = 0; i < rect.height; ++i)
-            frame_buffer->buffer[rect.y + i][rect.x + rect.width - 1] = val;
-}
-
-// TODO: documentation
-void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color)
-{
-    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
-    uint8_t start_x, start_y, end_x, end_y;
-
-    // rect to right of buffer
-    if ((frame_buffer->start_x + SSD1680_BUFFER_W - 1) < rect.x)
-        return;
-    // rect to left of buffer
+    // rect out of bounds (left)
     if ((rect.x + rect.width - 1) < frame_buffer->start_x)
         return;
+    // rect out of bounds (right)
+    if (rect.x > (frame_buffer->start_x + SSD1680_BUFFER_W - 1))
+        return;
 
-    start_x = (rect.x <= frame_buffer->start_x) ? 0 : rect.x - frame_buffer->start_x;
-    end_x = ((frame_buffer->start_x + SSD1680_BUFFER_W - 1) < (rect.x + rect.width - 1)) ?
-            SSD1680_BUFFER_W : (rect.x + rect.width) - frame_buffer->start_x;
-    start_y = rect.y;
-    end_y = rect.y + rect.height;
+    // draw top wall
+    hline.x = rect.x;
+    hline.y = rect.y;
+    hline.width = rect.width;
+    ssd1680_draw_hline(display, frame_buffer, hline, color);
 
-    // fill rect
-    for (uint8_t y = start_y; y < end_y; ++y)
-        for (uint8_t x = start_x; x < end_x; ++x)
-            frame_buffer->buffer[y][x] = val;
+    // draw bottom wall
+    hline.y = rect.y + rect.height - 1;
+    hline.width = rect.width;
+    ssd1680_draw_hline(display, frame_buffer, hline, color);
+
+    // draw left wall
+    vline.x = rect.x;
+    vline.y = rect.y;
+    vline.height = rect.height;
+    ssd1680_draw_vline(display, frame_buffer, vline, color);
+
+    // draw right wall
+    vline.x = rect.x + rect.width - 1;
+    ssd1680_draw_vline(display, frame_buffer, vline, color);
 }
 
 /*
-void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
+ * SSD1680 e-Ink display fill rectangle
+ *
+ * @brief Draws and fills in a rectangle within the partial frame buffer, is destructive to elements
+ *        within the rectangle's walls
+ */
+void ssd1680_fill_rect(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_rect_t rect, ssd1680_color color)
 {
-    uint8_t val = (color == SSD1680_COLOR_WHITE || color == SSD1680_COLOR_RED) ? 1 : 0;
-    uint8_t starting_x = (hline.x <= frame_buffer->start_x) ? 0 : hline.x - frame_buffer->start_x;
-
-    // line to left of buffer
-    if ((hline.x + hline.width - 1) < frame_buffer->start_x)
+    // rect out of bounds (left)
+    if ((rect.x + rect.width - 1) < frame_buffer->start_x)
         return;
-    // line to right of buffer
-    if ((frame_buffer->start_x + SSD1680_BUFFER_W - 1) < hline.x)
+    // rect out of bounds (right)
+    if (rect.x > (frame_buffer->start_x + SSD1680_BUFFER_W - 1))
         return;
 
-    for (; starting_x < SSD1680_BUFFER_W; ++starting_x)
-        frame_buffer->buffer[hline.y][starting_x] = val;
+    uint8_t x_offset = (rect.x > frame_buffer->start_x) ? rect.x - frame_buffer->start_x : 0;
+    uint8_t start_byte = 0xFFU >> (x_offset & 7U);
+
+    // edge case: very short line that ends on the same byte
+    if (((x_offset & 7U) + rect.width - 1) < 7U)
+        start_byte &= ~(0xFFU >> ((x_offset & 7U) + rect.width));
+
+    // draw edge bytes for whole height
+    if (color == SSD1680_COLOR_BLACK)
+        for (uint8_t i = rect.y; i < rect.y + rect.height; ++i)
+            frame_buffer->buffer[rect.y + i][x_offset >> 3] &= ~start_byte;
+    else
+        for (uint8_t i = rect.y; i < rect.y + rect.height; ++i)
+            frame_buffer->buffer[rect.y + i][x_offset >> 3] |= start_byte;
+
+    // rest of line (without end byte) multiplied by height
+    // loop for as long as next byte is fully part of the line
+    for (uint8_t i = rect.x - (rect.x & 7U); i + 8 <= rect.x + rect.width - 1; i += 8)
+    {
+        x_offset += 8;
+        if (x_offset >= SSD1680_BUFFER_W) // end of buffer
+            return;
+
+        if (color == SSD1680_COLOR_BLACK)
+            for (uint8_t i = rect.y; i < rect.y + rect.height; ++i)
+                frame_buffer->buffer[rect.y + i][x_offset >> 3] = 0x00;
+        else
+            for (uint8_t i = rect.y; i < rect.y + rect.height; ++i)
+                frame_buffer->buffer[rect.y + i][x_offset >> 3] = 0xFF;
+    }
+    x_offset += 8;
+    if (x_offset >= SSD1680_BUFFER_W) // end of buffer
+        return;
+
+    // end of line
+    uint8_t end_byte = 0xFF << (7 - ((rect.x + rect.width - 1) & 7U));
+    if (color == SSD1680_COLOR_BLACK)
+        for (uint8_t i = rect.y; i < rect.y + rect.height; ++i)
+            frame_buffer->buffer[rect.y + i][x_offset >> 3] &= ~end_byte;
+    else
+        for (uint8_t i = rect.y; i < rect.y + rect.height; ++i)
+            frame_buffer->buffer[rect.y + i][x_offset >> 3] |= end_byte;
 }
-*/
 
-// TODO
+/*
+ * SSD1680 e-Ink display draw horizontal line
+ *
+ * @brief Draws a horizontal line onto a passed partial frame buffer, if the line is inside the
+ *        bounds of the frame buffer
+ */
 void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer, ssd1680_hline_t hline, ssd1680_color color)
 {
     // line out of bounds (left)
@@ -288,7 +304,7 @@ void ssd1680_draw_hline(ssd1680_t *display, ssd1680_frame_buffer_t *frame_buffer
     if (hline.x > (frame_buffer->start_x + SSD1680_BUFFER_W - 1))
         return;
 
-    uint8_t x_offset = hline.x - frame_buffer->start_x;
+    uint8_t x_offset = (hline.x > frame_buffer->start_x) ? hline.x - frame_buffer->start_x : 0;
     uint8_t start_byte = 0xFFU >> (x_offset & 7U);
 
     // edge case: very short line that ends on the same byte
