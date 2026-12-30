@@ -133,7 +133,13 @@ void ssd1680_fill_ram(ssd1680_t *display, uint8_t ram_option, bool black);
  *
  * @warn Assumes the pixel is in bounds of the frame buffer to avoid branching
  */
-void ssd1680_draw_pixel(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, bool black);
+void ssd1680_draw_pixel(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, bool black)
+{
+    if (black == true)
+        buffer->buffer[y][x >> 3] &= ~(1U >> (x & 7U));
+    else
+        buffer->buffer[y][x >> 3] |= 1U >> (x & 7U);
+}
 
 /*
  * SSD1680 e-Ink display fill rectangle
