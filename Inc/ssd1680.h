@@ -73,9 +73,13 @@ __attribute__((always_inline)) inline void ssd1680_update_partial(ssd1680_t *dis
 void ssd1680_fill_ram(ssd1680_t *display, uint8_t ram_option, bool black);
 
 // shape functions
-void ssd1680_draw_pixel(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, bool black);
+__attribute__((always_inline)) inline void ssd1680_draw_pixel(ssd1680_frame_buffer_t *buffer,
+        uint16_t x, uint16_t y, bool black);
+__attribute__((always_inline)) inline void ssd1680_draw_byte(ssd1680_frame_buffer_t *buffer,
+        uint16_t x, uint16_t y, bool black);
 void ssd1680_fill_rect(ssd1680_frame_buffer_t *buffer, ssd1680_rect_t rect, bool black);
-void ssd1680_draw_line(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, uint16_t len, bool horizontal, bool black);
+void ssd1680_draw_line(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, uint16_t len,
+        bool horizontal, bool black);
 void ssd1680_draw_rect(ssd1680_frame_buffer_t *buffer, ssd1680_rect_t rect, bool black);
 
 // text functions

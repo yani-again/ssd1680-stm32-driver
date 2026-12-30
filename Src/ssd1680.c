@@ -121,12 +121,18 @@ inline void ssd1680_update_partial(ssd1680_t *display)
 
 
 // ui functions
+
+/*
+ * SSD1680 e-Ink display fill buffer
+ *
+ * @brief Fills the passed frame buffer with a solid color
+ */
 void ssd1680_fill_buffer(ssd1680_frame_buffer_t *buffer, bool black)
 {
     uint8_t fill_val = (black == true) ? 0x00 : 0xFF;
-    for (uint16_t i = 0; i < SSD1680_SCREEN_H; ++i)
-        for (uint16_t j = 0; j < SSD1680_SCREEN_W; ++j)
-            buffer->buffer[i][j] = fill_val;
+    for (uint16_t i = 0; i < SSD1680_BUFFER_W; ++i)
+        for (uint16_t j = 0; j < SSD1680_BUFFER_H; ++j)
+            ssd1680_draw_byte(buffer, i, j, black);
 }
 
 
@@ -139,12 +145,29 @@ void ssd1680_fill_buffer(ssd1680_frame_buffer_t *buffer, bool black)
  *
  * @warn Assumes the pixel is in bounds of the frame buffer to avoid branching
  */
-void ssd1680_draw_pixel(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, bool black)
+__attribute__((always_inline))
+inline void ssd1680_draw_pixel(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, bool black)
 {
     if (black == true)
         buffer->buffer[y][x >> 3] &= ~(1U >> (x & 7U));
     else
         buffer->buffer[y][x >> 3] |= 1U >> (x & 7U);
+}
+
+/*
+ * SSD1680 e-Ink display draw byte (8 pixels)
+ *
+ * @brief Draws a single pixel in the frame buffer
+ *
+ * @warn Assumes the byte is in bounds of the frame buffer to avoid branching
+ */
+__attribute__((always_inline))
+inline void ssd1680_draw_byte(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16_t y, bool black)
+{
+    if (black == true)
+        buffer->buffer[y][x >> 3] = 0x00;
+    else
+        buffer->buffer[y][x >> 3] = 0xFF;
 }
 
 /*
