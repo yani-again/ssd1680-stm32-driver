@@ -10,7 +10,7 @@
 // change these!
 #define SSD1680_SCREEN_W_Def    122U        // Screen width in pixels
 #define SSD1680_SCREEN_H_Def    250U        // Screen height in pixels
-#define SSD1680_BUFFER_H_Def    8U          // Buffer height in bytes
+#define SSD1680_BUFFER_H_Def    8U          // Buffer height in bits
 
 // metadata
 // ----------------------------
@@ -42,7 +42,7 @@ typedef struct
 
 typedef struct
 {
-    uint8_t start_x;
+    uint8_t start_y; // NOTE - start_y is a BIT offset
     uint8_t buffer[SSD1680_BUFFER_H][SSD1680_BUFFER_W];
 }
 ssd1680_frame_buffer_t;

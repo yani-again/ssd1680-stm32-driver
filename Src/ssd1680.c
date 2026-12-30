@@ -176,7 +176,23 @@ inline void ssd1680_draw_byte(ssd1680_frame_buffer_t *buffer, uint16_t x, uint16
  * @brief Draws and fills in a rectangle within the partial frame buffer, is destructive to elements
  *        within the rectangle's walls
  */
-void ssd1680_fill_rect(ssd1680_frame_buffer_t *buffer, ssd1680_rect_t rect, bool black);
+void ssd1680_fill_rect(ssd1680_frame_buffer_t *buffer, ssd1680_rect_t rect, bool black)
+{
+    uint16_t start_y, end_y;
+
+    if (rect.y >= (buffer->start_y + SSD1680_BUFFER_H))
+        return; // rect out of bounds (down)
+    if ((rect.y + rect.height) <= buffer->start_y)
+        return; // rect out of bounds (up)
+
+    start_y = (rect.y <= buffer->start_y) ? 0 : rect.y - buffer->start_y;
+    end_y = ((rect.y + rect.height) >= (buffer->start_y + SSD1680_BUFFER_H))
+                ?  0 : rect.y + rect.height - buffer->start_y;
+
+    for ( ; start_y < end_y; ++start_y)
+        for ( ; rect.x < rect.x + rect.width; ++rect.x)
+            ssd1680_draw_pixel(buffer, rect.x, start_y, black);
+}
 
 /*
  * SSD1680 e-Ink display draw line
