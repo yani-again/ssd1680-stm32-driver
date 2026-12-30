@@ -6,16 +6,23 @@
 #include <stdbool.h>
 
 
+// user definitions
+// change these!
+#define SSD1680_SCREEN_W_Def    122U        // Screen width in pixels
+#define SSD1680_SCREEN_H_Def    250U        // Screen height in pixels
+#define SSD1680_BUFFER_H_Def    8U          // Buffer height in bytes
+
 // metadata
-#define SSD1680_SCREEN_W        122U    // note to self: this is the X direction
-#define SSD1680_SCREEN_H        250U
-
-#define SSD1680_BUFFER_H        8U
-
-// ------------------------------------
-// DANGER ZONE - DO NOT CHANGE THIS!!!
+// ----------------------------
+// DO NOT CHANGE! -------------
+// ----------------------------
+#define SSD1680_SCREEN_W        SSD1680_SCREEN_W_Def
+#define SSD1680_SCREEN_H        SSD1680_SCREEN_H_Def
+#define SSD1680_RAM_X_MAX       (SSD1680_SCREEN_W >> 3U)
+#define SSD1680_RAM_Y_MAX       (SSD1680_SCREEN_H - 1U)
 #define SSD1680_BUFFER_W        SSD1680_SCREEN_W
-// ------------------------------------
+#define SSD1680_BUFFER_H        SSD1680_BUFFER_H_Def
+// ----------------------------
 
 
 // generic structs
