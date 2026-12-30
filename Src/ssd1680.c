@@ -121,7 +121,13 @@ inline void ssd1680_update_partial(ssd1680_t *display)
 
 
 // ui functions
-void ssd1680_fill_ram(ssd1680_t *display, uint8_t ram_option, bool black);
+void ssd1680_fill_buffer(ssd1680_frame_buffer_t *buffer, bool black)
+{
+    uint8_t fill_val = (black == true) ? 0x00 : 0xFF;
+    for (uint16_t i = 0; i < SSD1680_SCREEN_H; ++i)
+        for (uint16_t j = 0; j < SSD1680_SCREEN_W; ++j)
+            buffer->buffer[i][j] = fill_val;
+}
 
 
 // shape functions
